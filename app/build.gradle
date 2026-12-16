@@ -1,0 +1,45 @@
+plugins {
+    id \x27com.android.application\x27
+    id \x27com.chaquo.python\x27
+}
+
+android {
+    namespace \x27com.tarapp.archive\x27
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.tarapp.archive"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        buildPython "python3"
+        pip {
+            install "flask"
+        }
+    }
+}
+
+dependencies {
+    implementation \x27androidx.appcompat:appcompat:1.6.1\x27
+}

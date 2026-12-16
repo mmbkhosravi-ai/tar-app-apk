@@ -1,0 +1,4 @@
+plugins {
+    id \x27com.android.application\x27 version \x278.2.0\x27 apply false
+    id \x27com.chaquo.python\x27 version \x2716.0.0\x27 apply false
+}

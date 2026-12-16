@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آرشیو رسانه</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Tahoma, sans-serif; background: #f4f1ea; margin: 0; padding: 12px 12px 400px; color: #222; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  h1 { color: #8a5a2b; margin: 0; font-size: 20px; }
+  .hbtns { display: flex; gap: 6px; }
+  .hbtns button { padding: 8px 12px; font-size: 13px; }
+  #stats { text-align: center; font-size: 12px; color: #666; margin-bottom: 10px; line-height: 1.6; }
+  #stats.warn { color: #b05000; font-weight: bold; }
+  #search-box { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  #q { flex: 1; min-width: 140px; padding: 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 8px; }
+  select { padding: 10px; font-size: 13px; border: 1px solid #ccc; border-radius: 8px; background: #fff; }
+  button { padding: 10px 14px; font-size: 14px; border: 0; border-radius: 8px; background: #8a5a2b; color: #fff; cursor: pointer; }
+  button:active { background: #6d4620; }
+  button.rescan { background: #4a7c59; }
+  button.danger { background: #b33; }
+  button.small { padding: 6px 10px; font-size: 12px; }
+  .item { background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); cursor: pointer; position: relative; }
+  .item .head { font-weight: bold; font-size: 14px; margin-bottom: 3px; word-break: break-word; padding-left: 44px; }
+  .item .meta { font-size: 11px; color: #666; }
+  .item .actions { position: absolute; top: 8px; left: 8px; }
+  .item .actions button { padding: 4px 8px; font-size: 13px; background: #ddd; color: #333; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; color: #fff; margin-left: 6px; vertical-align: middle; }
+  .badge.audio { background: #4a7c59; }
+  .badge.video { background: #8a5a2b; }
+  .badge.src { background: #666; }
+  .badge.src.aparat { background: #e74c3c; }
+  .badge.src.telegram { background: #0088cc; }
+  .badge.src.whatsapp { background: #25d366; }
+  .badge.src.instagram { background: #c13584; }
+  .badge.src.youtube { background: #ff0000; }
+  .badge.src.web { background: #555; }
+  #empty { text-align: center; color: #888; padding: 24px; }
+  #player-wrap { position: fixed; bottom: 240px; right: 0; left: 0; background: #fff; padding: 10px; box-shadow: 0 -2px 10px rgba(0,0,0,.15); display: none; z-index: 10; }
+  #now-playing { font-size: 12px; color: #444; margin-bottom: 6px; word-break: break-word; display: flex; justify-content: space-between; align-items: center; }
+  #now-playing .close { cursor: pointer; font-size: 20px; color: #888; padding: 0 6px; }
+  #ap { width: 100%; }
+  #vp { width: 100%; max-height: 40vh; background: #000; }
+  .player-tools { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+  .player-tools button { padding: 6px 10px; font-size: 12px; }
+  .player-tools button.rec { background: #b33; }
+  .player-tools button.rec.on { background: #f80; }
+  #loop-info { font-size: 11px; color: #666; }
+  #bm-list { margin-top: 6px; max-height: 70px; overflow-y: auto; font-size: 12px; }
+  .bm-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: #f4f1ea; border-radius: 6px; margin-bottom: 4px; }
+  .bm-item button { padding: 2px 8px; font-size: 11px; }
+  #log-box { position: fixed; bottom: 0; right: 0; left: 0; background: #1a1a1a; color: #ddd; font-family: monospace; font-size: 11px; direction: ltr; text-align: left; max-height: 220px; overflow-y: auto; padding: 8px 10px; z-index: 20; border-top: 2px solid #8a5a2b; }
+  #log-box .log-head { display: flex; justify-content: space-between; align-items: center; color: #8a5a2b; margin-bottom: 4px; font-weight: bold; position: sticky; top: -8px; background: #1a1a1a; padding: 4px 0; }
+  #log-box .log-head button { padding: 3px 8px; font-size: 11px; }
+  #log-box .log-line { padding: 2px 0; border-bottom: 1px solid #333; word-break: break-word; }
+  #log-box .log-line.err { color: #ff6b6b; }
+  #log-box .log-line.info { color: #6bd66b; }
+  #log-box.hidden { display: none; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 100; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; border-radius: 12px; padding: 16px; width: 90%; max-width: 400px; }
+  .modal h3 { margin: 0 0 10px; font-size: 16px; }
+  .modal input { width: 100%; padding: 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 10px; }
+  .modal .row { display: flex; gap: 8px; justify-content: flex-end; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 18px; border-radius: 8px; z-index: 200; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  .tag-item { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: #f4f1ea; border-right: 3px solid #8a5a2b; border-radius: 6px; margin-bottom: 4px; font-size: 12px; }
+  .tag-label { font-weight: bold; flex: 1; }
+  .tag-time { color: #666; font-size: 11px; direction: ltr; }
+  .tag-actions { display: flex; gap: 2px; }
+  .tag-actions button { padding: 2px 6px; font-size: 11px; background: #ddd; color: #333; }
+  #tag-list { margin-top: 6px; max-height: 160px; overflow-y: auto; }
+  .starred { color: #f80; }
+  .player-tools button.tag-add { background: #4a7c59; }
+
+
+  #wf-panel { background: #faf7f0; border: 2px solid #8a5a2b; border-radius: 10px; padding: 8px; margin-top: 6px; }
+  #wf-panel .wf-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: bold; color: #8a5a2b; font-size: 13px; }
+  #wf-panel .wf-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  #wf-panel .wf-btns button { padding: 8px 12px; font-size: 13px; }
+  #wf-panel .wf-btns button.wf-a { background: #4a7c59; }
+  #wf-panel .wf-btns button.wf-b { background: #8a5a2b; }
+  #wf-panel .wf-btns button.wf-done { background: #b33; }
+  #wf-panel .wf-btns button.wf-cancel { background: #666; }
+  #wf-segs { max-height: 160px; overflow-y: auto; }
+  .wf-seg { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: #fff; border-radius: 6px; margin-bottom: 4px; font-size: 12px; }
+  .wf-seg.wf-pending { background: #fff9e6; border: 1px dashed #d4a017; }
+  .wf-seg b { color: #8a5a2b; }
+  .wf-seg button { padding: 2px 6px; font-size: 11px; background: #ddd; color: #333; }
+  .wf-naming-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .wf-time { font-size: 12px; color: #666; direction: ltr; white-space: nowrap; }
+  .wf-input { flex: 1; padding: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
+  #wf-naming-list { max-height: 300px; overflow-y: auto; }
+
+
+  #wf-panel .wf-btns button.wf-a { background: #4a7c59; font-weight: bold; }
+  #wf-panel .wf-btns button.wf-b { background: #b8860b; font-weight: bold; }
+  #wf-panel .wf-btns button.wf-cancel-pending { background: #888; font-size: 11px; padding: 4px 8px; }
+
+
+  .quick-tag-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #f4f1ea; border-right: 4px solid #8a5a2b; border-radius: 6px; margin-bottom: 6px; font-size: 13px; }
+  .quick-tag-row button { padding: 4px 10px; font-size: 12px; }
+  #quick-tags-list { max-height: 300px; overflow-y: auto; }
+  #edit-modal .modal { max-width: 500px; }
+  #edit-modal label { display: block; margin-bottom: 8px; font-size: 13px; }
+  #edit-modal input, #edit-modal select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; margin-top: 3px; }
+  #edit-modal .row-2 { display: flex; gap: 8px; }
+  #edit-modal .row-2 > * { flex: 1; }
+  #edit-modal .edit-help { font-size: 11px; color: #888; margin-top: -4px; margin-bottom: 8px; }
+
+
+  #edit-preview-wrap { position: relative; display: inline-block; max-width: 100%; user-select: none; margin-bottom: 8px; }
+  #edit-preview { display: block; max-width: 100%; max-height: 45vh; background: #000; }
+  #edit-stage { position: relative; display: inline-block; }
+  #crop-box {
+    position: absolute;
+    border: 2px dashed #f80;
+    background: rgba(255,136,0,0.08);
+    cursor: move;
+    box-sizing: border-box;
+    z-index: 5;
+  }
+  #crop-box .handle {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    background: #f80;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 6;
+  }
+  #crop-box .handle.tl { top: -10px; left: -10px; cursor: nwse-resize; }
+  #crop-box .handle.tr { top: -10px; right: -10px; cursor: nesw-resize; }
+  #crop-box .handle.bl { bottom: -10px; left: -10px; cursor: nesw-resize; }
+  #crop-box .handle.br { bottom: -10px; right: -10px; cursor: nwse-resize; }
+  #crop-box .rotate-handle {
+    position: absolute;
+    top: -40px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 22px;
+    background: #4a7c59;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    cursor: grab;
+    z-index: 7;
+    color: #fff;
+    text-align: center;
+    line-height: 18px;
+    font-size: 12px;
+  }
+  #crop-box .rotate-handle:active { cursor: grabbing; }
+  #crop-box .crop-label {
+    position: absolute;
+    bottom: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,.75);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    direction: ltr;
+    white-space: nowrap;
+    z-index: 6;
+  }
+  #crop-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to right, transparent 33%, rgba(255,255,255,.3) 33%, rgba(255,255,255,.3) 34%, transparent 34%, transparent 66%, rgba(255,255,255,.3) 66%, rgba(255,255,255,.3) 67%, transparent 67%),
+      linear-gradient(to bottom, transparent 33%, rgba(255,255,255,.3) 33%, rgba(255,255,255,.3) 34%, transparent 34%, transparent 66%, rgba(255,255,255,.3) 66%, rgba(255,255,255,.3) 67%, transparent 67%);
+    pointer-events: none;
+  }
+  .slider-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .slider-row label { flex: 0 0 80px; font-size: 12px; margin: 0; }
+  .slider-row input[type=range] { flex: 1; padding: 0; }
+  .slider-row .val { flex: 0 0 55px; font-size: 11px; text-align: center; direction: ltr; background: #f4f1ea; border-radius: 4px; padding: 2px 4px; }
+
+
+  #edit-modal .modal { max-height: 90vh; overflow-y: auto; overscroll-behavior: contain; }
+  #edit-modal { align-items: flex-start; padding-top: 10px; padding-bottom: 10px; overflow-y: auto; }
+  #edit-modal .modal-bg { overflow-y: auto; }
+
+
+  #wf-quick-name-modal .modal { max-width: 420px; }
+  #wf-quick-name-modal .qname-row { margin-bottom: 10px; }
+  #wf-quick-name-modal .qname-row label { display: block; font-size: 12px; color: #666; margin-bottom: 3px; }
+  #wf-quick-name-modal .qname-row input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; direction: rtl; }
+  #wf-quick-name-modal .qname-times { display: flex; gap: 8px; background: #f4f1ea; padding: 8px; border-radius: 6px; margin-bottom: 10px; font-size: 12px; direction: ltr; text-align: center; }
+  #wf-quick-name-modal .qname-times div { flex: 1; }
+  #wf-quick-name-modal .qname-preview { background: #e8f4ea; padding: 8px; border-radius: 6px; font-size: 12px; color: #4a7c59; margin-bottom: 10px; word-break: break-all; direction: ltr; text-align: left; }
+
+
+  .backup-row { display: flex; justify-content: space-between; align-items: center; padding: 8px; background: #f4f1ea; border-radius: 6px; margin-bottom: 6px; gap: 10px; }
+  .backup-row > div { flex: 1; min-width: 0; }
+  #backups-list { max-height: 400px; overflow-y: auto; }
+  #search-in-tags-wrap { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #666; padding: 0 6px; }
+  #search-in-tags-wrap input { width: auto; margin: 0; }
+
+</style>
+</head>
+<body>
+<header>
+  <h1>🎵 آرشیو رسانه</h1>
+  <div class="hbtns">
+    <button class="rescan" onclick="showBackupsModal()" title="بک‌آپ‌های تگ">💾</button>
+    <button class="rescan" onclick="exportTags()" title="خروجی JSON تگ‌ها">📤</button>
+    <button class="rescan" onclick="doRescan()" title="اسکن مجدد">↻</button>
+    <button class="danger" onclick="doShutdown()" title="خاموش کردن سرور">⏻</button>
+  </div>
+</header>
+<div id="stats">در حال بارگذاری...</div>
+<div id="search-box">
+  <input id="q" type="search" placeholder="جستجو...">
+  <label id="search-in-tags-wrap">
+    <input type="checkbox" id="search-in-tags" checked onchange="toggleTagSearch()">
+    🏷 جستجو در تگ‌ها
+  </label>
+  <select id="kind">
+    <option value="">همه</option>
+    <option value="audio">صوتی</option>
+    <option value="video">ویدیو</option>
+  </select>
+  <select id="source">
+    <option value="">همه منابع</option>
+    <option value="aparat">آپارات</option>
+    <option value="telegram">تلگرام</option>
+    <option value="whatsapp">واتساپ</option>
+    <option value="instagram">اینستاگرام</option>
+    <option value="youtube">یوتیوب</option>
+    <option value="soundcloud">ساندکلاد</option>
+    <option value="web">وب‌دانلود</option>
+    <option value="starred">⭐ نشان‌دار</option>
+    <option value="other">سایر</option>
+  </select>
+  <button onclick="doSearch()">🔍</button>
+</div>
+<div id="list"></div>
+<div id="empty" style="display:none">نتیجه‌ای یافت نشد.</div>
+<div id="player-wrap">
+  <div id="now-playing">
+    <span id="np-text"></span>
+    <span class="close" onclick="closePlayer()">✕</span>
+  </div>
+  <audio id="ap" controls style="display:none"></audio>
+  <video id="vp" controls playsinline preload="metadata" style="display:none"></video>
+  <div class="player-tools">
+    <button id="btnA" onclick="setMarkA()">نقطه A</button>
+    <button id="btnB" onclick="setMarkB()">نقطه B</button>
+    <button id="btnRec" class="rec" onclick="toggleLoop()">🔁 تکرار</button>
+    <span id="loop-info"></span>
+    <button class="small tag-add" onclick="showTagModal(null)">+ تگ</button>
+    <button class="small" onclick="saveBookmark()">💾 ذخیره</button>
+    <button class="small" onclick="openRenameCurrent()">✏️ تغییر نام</button>
+    <button class="small" onclick="startWorkflow()" style="background:#4a7c59">🎬 قطعه‌بندی</button>
+    <button class="small" onclick="openEditModal()" style="background:#b8860b">🎨 ویرایش</button>
+    <button class="small" onclick="openAudioModal()" style="background:#8a5a2b">🔊 صوت</button>
+  </div>
+  <div id="wf-panel" style="display:none">
+    <div class="wf-head">
+      <span>🎬 حالت قطعه‌بندی — در حین پخش A/B بزن</span>
+      <span style="font-size:11px;color:#666;font-weight:normal;">A → B → A → B ...</span>
+    </div>
+    <div class="wf-btns">
+      <button class="wf-a" onclick="wfMarkA()">🅰 ثبت A</button>
+      <button class="wf-b" onclick="wfMarkB()">🅱 ثبت B</button>
+      <button class="wf-cancel-pending" onclick="wfCancelPending()">لغو A</button>
+      <button class="wf-done" onclick="wfDone()">✅ تمام</button>
+      <button class="wf-cancel" onclick="wfCancel()">لغو کل</button>
+    </div>
+    <div id="wf-segs"></div>
+  </div>
+  <div id="tag-list"></div>
+  <div id="bm-list"></div>
+</div>
+<div id="log-box">
+  <div class="log-head">
+    <span>📋 لاگ</span>
+    <span>
+      <button class="small" onclick="toggleLog()">−</button>
+      <button class="small" onclick="clearLog()">🗑</button>
+    </span>
+  </div>
+  <div id="log-lines"></div>
+</div>
+
+<div class="modal-bg" id="tag-modal">
+  <div class="modal">
+    <h3>تگ جدید</h3>
+    <input id="tag-label" type="text" placeholder="مثلاً: درس اول — شور" maxlength="80">
+    <label style="display:block;margin-bottom:10px;font-size:13px;">
+      رنگ: <input id="tag-color" type="color" value="#8a5a2b" style="width:60px;height:30px;padding:0;border:0;vertical-align:middle;">
+    </label>
+    <div class="row">
+      <button onclick="closeTagModal()">لغو</button>
+      <button onclick="saveTag()">ذخیره</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="wf-naming-modal">
+  <div class="modal">
+    <h3>📝 نام‌گذاری قطعه‌ها</h3>
+    <p style="font-size:12px;color:#666;margin:0 0 8px;">اسم‌ها رو بررسی/ویرایش کن، بعد «ادامه».</p>
+    <div id="wf-naming-list"></div>
+    <div class="row">
+      <button onclick="wfCloseNaming()">لغو</button>
+      <button onclick="wfSaveNames()" style="background:#4a7c59">ادامه ←</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="wf-extract-modal">
+  <div class="modal">
+    <h3>🎬 استخراج قطعه‌ها</h3>
+    <p>می‌خواهی <b><span id="wf-extract-count">0</span></b> قطعه تولید بشه؟</p>
+    <label style="display:block;font-size:13px;margin-bottom:8px;">
+      متادیتای عمومی (نام آلبوم):
+      <input id="wf-metadata-input" type="text" placeholder="مثلاً: آموزش تار — جلال ذوالفنون" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;margin-top:4px;font-size:13px;">
+    </label>
+    <label style="display:block;font-size:13px;margin-bottom:8px;">
+      محل ذخیره‌ی فایل‌های بریده:
+      <div style="display:flex;gap:6px;">
+        <input id="wf-out-dir" type="text" placeholder="خالی = پوشه Extracted" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;">
+        <button type="button" onclick="openDirBrowser('wf-out-dir')" style="padding:8px 10px;">📂</button>
+      </div>
+    </label>
+    <label style="display:block;font-size:13px;margin-bottom:8px;">
+      <input id="wf-extract-audio" type="checkbox" style="width:auto;margin-left:6px;">
+      استخراج فایل صوتی همراه هر قطعه (توی پوشه‌ی Audio)
+    </label>
+    <label style="display:block;font-size:13px;margin-bottom:8px;">
+      فرمت صوت:
+      <select id="wf-audio-format" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;margin-top:4px;font-size:13px;">
+        <option value="mp3">MP3 (192k)</option>
+        <option value="m4a">M4A/AAC (192k)</option>
+        <option value="wav">WAV</option>
+      </select>
+    </label>
+    <label style="display:block;font-size:13px;margin-bottom:8px;">
+      حالت اسم فایل‌های صوتی:
+      <select id="wf-audio-name-mode" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;margin-top:4px;font-size:13px;">
+        <option value="label">اسم تگ‌ها (مثل 01_درس اول)</option>
+        <option value="auto">اسم فایل + قسمت + دقیقه:ثانیه</option>
+      </select>
+    </label>
+    <p style="font-size:11px;color:#888;margin:0 0 8px;">فایل‌ها توی <code>Extracted/</code> کنار فایل اصلی ذخیره می‌شن.</p>
+    <div class="row">
+      <button onclick="wfCloseExtract()">لغو</button>
+      <button onclick="wfConfirmExtract()" style="background:#b33">بله، برش بزن</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="quick-tags-modal">
+  <div class="modal">
+    <h3>🏷 تگ‌های این فایل</h3>
+    <div id="quick-tags-list"></div>
+    <div class="row">
+      <button onclick="closeQuickTags()">بستن</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="edit-modal">
+  <div class="modal">
+    <h3>🎨 ویرایش ویدیو</h3>
+
+    <div id="edit-preview-wrap">
+      <div id="edit-stage">
+        <video id="edit-preview" controls playsinline muted></video>
+        <div id="crop-box" style="display:none">
+          <div class="handle tl" data-handle="tl"></div>
+          <div class="handle tr" data-handle="tr"></div>
+          <div class="handle bl" data-handle="bl"></div>
+          <div class="handle br" data-handle="br"></div>
+          <div class="rotate-handle" data-handle="rotate">↻</div>
+          <div class="crop-label" id="crop-label">0x0</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center;font-size:11px;color:#888;margin-bottom:8px;">
+      💡 گوشه‌های قاب رو بکش → برش | دستگیره‌ی سبز رو بچرخون → چرخش | وسط قاب رو بکش → جابجایی
+    </div>
+
+    <div class="section-head">✂️ برش ابعاد (Crop) — گرافیکی</div>
+    <div class="slider-row">
+      <label>عرض</label>
+      <input type="range" id="edit-crop-w" min="10" max="1920" value="0" step="2" oninput="setCropFromSlider('w', this.value)">
+      <span class="val" id="val-crop-w">0</span>
+    </div>
+    <div class="slider-row">
+      <label>ارتفاع</label>
+      <input type="range" id="edit-crop-h" min="10" max="1080" value="0" step="2" oninput="setCropFromSlider('h', this.value)">
+      <span class="val" id="val-crop-h">0</span>
+    </div>
+    <div class="slider-row">
+      <label>موقعیت X</label>
+      <input type="range" id="edit-crop-x" min="0" max="1920" value="0" step="1" oninput="setCropFromSlider('x', this.value)">
+      <span class="val" id="val-crop-x">0</span>
+    </div>
+    <div class="slider-row">
+      <label>موقعیت Y</label>
+      <input type="range" id="edit-crop-y" min="0" max="1080" value="0" step="1" oninput="setCropFromSlider('y', this.value)">
+      <span class="val" id="val-crop-y">0</span>
+    </div>
+
+    <div class="section-head">🔄 چرخش</div>
+    <div class="slider-row">
+      <label>درجه</label>
+      <input type="range" id="edit-rotate" min="-180" max="180" value="0" step="1" oninput="setRotateFromSlider(this.value)">
+      <span class="val" id="val-rotate">0°</span>
+    </div>
+
+    <div class="section-head">📐 تغییر اندازه</div>
+    <div class="row-2">
+      <label>عرض جدید (px)
+        <input id="edit-scale-w" type="number" placeholder="خالی = اصلی">
+      </label>
+      <label>ارتفاع جدید (px)
+        <input id="edit-scale-h" type="number" placeholder="خالی = اصلی">
+      </label>
+    </div>
+
+    <div class="section-head">🎨 رنگ</div>
+    <div class="slider-row">
+      <label>روشنایی</label>
+      <input type="range" id="edit-brightness" min="-1" max="1" value="0" step="0.05" oninput="updateEditPreview()">
+      <span class="val" id="val-brightness">0</span>
+    </div>
+    <div class="slider-row">
+      <label>کنتراست</label>
+      <input type="range" id="edit-contrast" min="-1" max="1" value="0" step="0.05" oninput="updateEditPreview()">
+      <span class="val" id="val-contrast">0</span>
+    </div>
+    <div class="slider-row">
+      <label>اشباع</label>
+      <input type="range" id="edit-saturation" min="-1" max="1" value="0" step="0.05" oninput="updateEditPreview()">
+      <span class="val" id="val-saturation">0</span>
+    </div>
+
+    <div class="section-head">📝 اطلاعات فایل</div>
+    <label>برچسب فایل خروجی
+      <input id="edit-label" type="text" placeholder="مثلاً: درس اول">
+    </label>
+    <div class="row-2">
+      <label>شروع (ثانیه)
+        <input id="edit-start" type="number" step="0.1" value="0">
+      </label>
+      <label>پایان (ثانیه)
+        <input id="edit-end" type="number" step="0.1" value="0">
+      </label>
+    </div>
+    <label>محل ذخیره
+      <div style="display:flex;gap:6px;">
+        <input id="edit-out-dir" type="text" placeholder="خالی = کنار فایل اصلی" style="flex:1;">
+        <button type="button" onclick="openDirBrowser('edit-out-dir')" style="padding:6px 10px;">📂</button>
+      </div>
+    </label>
+
+    <div class="row" style="position: sticky; bottom: -12px; background: #fff; padding: 8px 0; margin-top: 8px;">
+      <button onclick="closeEditModal()">لغو</button>
+      <button onclick="applyEdit()" style="background:#b8860b">اعمال و ذخیره</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="audio-modal">
+  <div class="modal">
+    <h3>🔊 استخراج صوت از ویدیو</h3>
+    <p style="font-size:13px;margin-bottom:10px;">از ویدیوی فعلی یک فایل صوتی استخراج می‌شه (کل مدت یا بخشی از اون).</p>
+    <div class="row-2">
+      <label>شروع (ثانیه)
+        <input id="audio-start" type="number" step="0.1" value="0">
+      </label>
+      <label>پایان (ثانیه)
+        <input id="audio-end" type="number" step="0.1" value="0">
+      </label>
+    </div>
+    <label>فرمت
+      <select id="audio-format">
+        <option value="mp3">MP3 (192k)</option>
+        <option value="m4a">M4A/AAC (192k)</option>
+        <option value="wav">WAV</option>
+      </select>
+    </label>
+    <label>نام فایل (خالی = نام اصلی)
+      <input id="audio-name" type="text" placeholder="مثلاً: درس-اول">
+    </label>
+    <label>محل ذخیره
+      <div style="display:flex;gap:6px;">
+        <input id="audio-out-dir" type="text" placeholder="خالی = پوشه Audio کنار فایل اصلی" style="flex:1;">
+        <button type="button" onclick="openDirBrowser('audio-out-dir')" style="padding:6px 10px;">📂</button>
+      </div>
+    </label>
+    <div class="row">
+      <button onclick="closeAudioModal()">لغو</button>
+      <button onclick="applyAudioExtract()" style="background:#8a5a2b">استخراج صوت</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="dir-browser-modal" style="z-index: 200;">
+  <div class="modal" style="max-width: 500px;">
+    <h3>📂 انتخاب پوشه</h3>
+    <div id="dir-current" style="font-size:12px;color:#666;direction:ltr;text-align:left;background:#f4f1ea;padding:6px;border-radius:6px;margin-bottom:8px;word-break:break-all;">—</div>
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <button onclick="dirUp()" style="flex:0 0 auto;padding:6px 10px;">⬆ بالا</button>
+      <button onclick="openMkdirInline()" style="flex:0 0 auto;padding:6px 10px;background:#8a5a2b;">➕ پوشه‌ی جدید</button>
+      <button onclick="dirPick()" style="flex:1;background:#4a7c59;padding:6px 10px;">✅ انتخاب این پوشه</button>
+    </div>
+    <div id="mkdir-inline" style="display:none;background:#f4f1ea;padding:8px;border-radius:6px;margin-bottom:8px;">
+      <input id="mkdir-name" type="text" placeholder="اسم پوشه‌ی جدید" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:13px;direction:ltr;">
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <button onclick="doMkdir()" style="flex:1;background:#4a7c59;padding:6px;">ساخت</button>
+        <button onclick="cancelMkdir()" style="flex:1;padding:6px;">لغو</button>
+      </div>
+    </div>
+    <div id="dir-list" style="max-height: 50vh; overflow-y: auto; direction: ltr; text-align: left;"></div>
+    <div class="row" style="margin-top:8px;">
+      <button onclick="closeDirBrowser()">لغو</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="wf-quick-name-modal">
+  <div class="modal">
+    <h3>🏷 نام‌گذاری تگ</h3>
+    <div class="qname-times">
+      <div>
+        شروع<br>
+        <input id="qname-start-input" type="text" placeholder="0:00" style="width:70px;padding:4px;font-size:13px;text-align:center;direction:ltr;border:1px solid #ccc;border-radius:4px;">
+      </div>
+      <div>
+        پایان<br>
+        <input id="qname-end-input" type="text" placeholder="0:00" style="width:70px;padding:4px;font-size:13px;text-align:center;direction:ltr;border:1px solid #ccc;border-radius:4px;">
+      </div>
+      <div>مدت<br><b id="qname-dur">0:00</b></div>
+    </div>
+    <div class="qname-row">
+      <label>قسمت اول (مثلاً «کتاب دوم ذوالفنون»)</label>
+      <input id="qname-part1" type="text" placeholder="کتاب اول، کتاب دوم، ...">
+    </div>
+    <div class="qname-row">
+      <label>قسمت دوم (مثلاً «بخش بیان ترک»)</label>
+      <input id="qname-part2" type="text" placeholder="بخش اول، بخش دوم، ...">
+    </div>
+    <div class="qname-row">
+      <label>قسمت سوم — اسم تگ (مثلاً «پیش‌درآمد»)</label>
+      <input id="qname-part3" type="text" placeholder="اسم تگ">
+    </div>
+    <div class="qname-preview" id="qname-preview">پیش‌نمایش: —</div>
+    <div class="row">
+      <button onclick="closeQuickName(true)">لغو</button>
+      <button onclick="saveQuickName()" style="background:#4a7c59">✅ ثبت تگ</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-bg" id="backups-modal">
+  <div class="modal" style="max-width: 500px;">
+    <h3>💾 بک‌آپ‌های تگ‌ها</h3>
+    <p style="font-size:12px;color:#666;margin:0 0 8px;">قبل از هر تغییر روی تگ‌ها، یک بک‌آپ خودکار ساخته می‌شه.</p>
+    <div id="backups-list"></div>
+    <div class="row" style="margin-top:8px;">
+      <button onclick="closeBackupsModal()">بستن</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="rename-modal">
+  <div class="modal">
+    <h3>تغییر نام</h3>
+    <input id="rename-input" type="text" placeholder="عنوان جدید">
+    <div class="row">
+      <button onclick="closeRename()">لغو</button>
+      <button onclick="saveRename()">ذخیره</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+document.getElementById('log-lines').innerHTML += '<div style="color:#0f0">[T1] inline ES5 OK</div>';
+</script>
+<script>
+window.__errs = [];
+window.addEventListener('error', function(e) {
+  window.__errs.push(e.message);
+  var el = document.getElementById('log-lines');
+  if (el) {
+    var d = document.createElement('div');
+    d.style.color = '#ff6b6b';
+    d.textContent = '[ERR] ' + (e.message || '?') + ' @ ' + (e.filename || '?') + ':' + (e.lineno || 0);
+    el.appendChild(d);
+  }
+}, true);
+</script>
+<script src="/static/test.js"></script>
+<script>
+document.getElementById('log-lines').innerHTML += '<div style="color:#0f0">[T3] after test.js</div>';
+</script>
+<script src="/static/app.js"></script>
+<script>
+setTimeout(function(){
+  var el = document.getElementById('log-lines');
+  if (!el) return;
+  var txt = el.textContent || '';
+  if (txt.indexOf('صفحه بارگذاری') === -1) {
+    el.innerHTML += '<div style="color:#ff6b6b">[T4] app.js اجرا نشد</div>';
+  } else {
+    el.innerHTML += '<div style="color:#0f0">[T4] app.js کار کرد ✓</div>';
+  }
+}, 1000);
+</script>
+</body>
+</html>
